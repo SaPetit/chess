@@ -2,9 +2,9 @@
 # À copier UNE seule fois dans /storage/emulated/0/py/ (Pydroid 3).
 # Bibliothèque standard uniquement, aucun module à installer.
 #
-# Rôle : télécharger la DERNIÈRE version du script choisi depuis ce dépôt
-# PUBLIC GitHub (sans token), puis l'exécuter. Sans réseau : lance la copie
-# locale existante et le signale.
+# Rôle : télécharger la DERNIÈRE version des scripts depuis ce dépôt PUBLIC
+# GitHub (sans token), puis les exécuter TOUS, l'un après l'autre.
+# Sans réseau : lance les copies locales existantes et le signale.
 
 import os
 import runpy
@@ -19,11 +19,11 @@ DOSSIER = "/storage/emulated/0/py"
 BASE_URL = "https://raw.githubusercontent.com/SaPetit/chess/main"
 ENTETES = {"User-Agent": "lanceur-echecs (usage personnel, Lohyso)"}
 
-# Menu : numéro -> nom de script
-SCRIPTS = {
-    "1": "notes_differe.py",
-    "2": "recuperer_differe.py",
-}
+# Scripts à exécuter, dans l'ordre : d'abord les notes, puis l'export PGN.
+SCRIPTS = (
+    "notes_differe.py",
+    "recuperer_differe.py",
+)
 
 
 def telecharger(nom):
@@ -50,27 +50,22 @@ def executer(nom):
         print(f"  ✗ {nom} introuvable en local, et impossible de le télécharger.")
         return
     print(f"\n--- {nom} ---\n")
-    runpy.run_path(chemin, run_name="__main__")
+    try:
+        runpy.run_path(chemin, run_name="__main__")
+    except Exception as e:
+        # Un échec d'un script ne doit pas empêcher l'autre de tourner.
+        print(f"  ✗ {nom} a échoué : {e}")
 
 
 def main():
     os.makedirs(DOSSIER, exist_ok=True)
-
-    print("=== Scripts échecs différé ===")
-    print("  1 = notes_differe      (prépare les notes des parties)")
-    print("  2 = recuperer_differe  (exporte les parties terminées en PGN)")
-    choix = input("Ton choix (1/2) : ").strip()
-
-    nom = SCRIPTS.get(choix)
-    if not nom:
-        print("Choix invalide. Relance le lanceur et tape 1 ou 2.")
-        return
-
-    print(f"\nRecherche d'une mise à jour de {nom}…")
-    if not telecharger(nom):
-        print("  → j'utilise la copie locale existante.")
-
-    executer(nom)
+    print("=== Scripts échecs différé : notes puis export PGN ===")
+    for nom in SCRIPTS:
+        print(f"\nRecherche d'une mise à jour de {nom}…")
+        if not telecharger(nom):
+            print("  → j'utilise la copie locale existante.")
+        executer(nom)
+    print("\n=== Terminé. ===")
 
 
 if __name__ == "__main__":
